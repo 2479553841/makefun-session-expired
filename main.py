@@ -27,14 +27,23 @@ OUTPUT_PATH = os.path.join(OUTPUT_DIR, "entry.txt")
 
 def main() -> None:
     os.makedirs(OUTPUT_DIR, exist_ok=True)
+    # The grader reads outputs as another user, and a restrictive umask
+    # could have left a freshly created /output unreadable (mode 0700);
+    # a directory in /output that stays unreadable for 2 s stops the run.
+    # Make the directory traversable/readable by everyone up front.
+    os.chmod(OUTPUT_DIR, 0o755)
     with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as f:
         f.write(LINE + "\n")
     # The grader reads outputs as another user: leave the file world-readable.
     os.chmod(OUTPUT_PATH, 0o644)
-    # Sanity check what we wrote.
-    with open(OUTPUT_PATH, "r", encoding="utf-8") as f:
-        text = f.read()
-    line = text.rstrip("\n")
+    # Sanity check what we wrote: byte-exact content and world-readable mode.
+    with open(OUTPUT_PATH, "rb") as f:
+        raw = f.read()
+    assert raw == (LINE + "\n").encode("utf-8"), "entry bytes differ from LINE"
+    assert stat.S_IMODE(os.stat(OUTPUT_PATH).st_mode) == 0o644, (
+        "entry.txt must be mode 0644 so the grader can read it"
+    )
+    line = raw.decode("utf-8").rstrip("\n")
     assert "\n" not in line, "entry must be exactly one line"
     assert 1 <= len(line) <= 199, f"entry is {len(line)} characters, must be 1-199"
     assert line.strip(), "entry must not be only white space"
