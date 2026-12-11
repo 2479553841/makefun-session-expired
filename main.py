@@ -27,11 +27,6 @@ OUTPUT_PATH = os.path.join(OUTPUT_DIR, "entry.txt")
 
 def main() -> None:
     os.makedirs(OUTPUT_DIR, exist_ok=True)
-    # The grader reads outputs as another user, and a restrictive umask
-    # could have left a freshly created /output unreadable (mode 0700);
-    # a directory in /output that stays unreadable for 2 s stops the run.
-    # Make the directory traversable/readable by everyone up front.
-    os.chmod(OUTPUT_DIR, 0o755)
     with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as f:
         f.write(LINE + "\n")
     # The grader reads outputs as another user: leave the file world-readable.
